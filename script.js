@@ -46,6 +46,31 @@ const linkIconInput = document.getElementById("link-icon");
 renderLinks(currentLinks);
 
 // ==========================================
+// THEME TOGGLE (LIGHT / DARK)
+// ==========================================
+const THEME_STORAGE_KEY = "mrbb_theme";
+const themeToggleBtn = document.getElementById("theme-toggle-btn");
+
+function applyTheme(theme) {
+    const isDark = theme === "dark";
+    document.body.classList.toggle("dark-theme", isDark);
+    if (themeToggleBtn) {
+        themeToggleBtn.textContent = isDark ? "☀️ Light" : "🌙 Dark";
+        themeToggleBtn.setAttribute("aria-pressed", String(isDark));
+    }
+}
+
+applyTheme(localStorage.getItem(THEME_STORAGE_KEY) || "light");
+
+if (themeToggleBtn) {
+    themeToggleBtn.addEventListener("click", () => {
+        const nextTheme = document.body.classList.contains("dark-theme") ? "light" : "dark";
+        localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
+        applyTheme(nextTheme);
+    });
+}
+
+// ==========================================
 // GOOGLE IDENTITY INITIALIZATION
 // ==========================================
 window.onload = () => {
