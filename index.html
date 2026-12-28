@@ -55,10 +55,10 @@
         </div>
     </div>
 
-    <!-- Modal for Adding a New Link -->
+    <!-- Modal for Adding / Editing a Link -->
     <div id="add-modal" class="modal hidden">
         <div class="modal-content">
-            <h3>Add New Tool Link</h3>
+            <h3 id="modal-title">Add New Tool Link</h3>
             <form id="add-link-form">
                 <label for="link-name">Tool Name</label>
                 <input type="text" id="link-name" placeholder="e.g., GitHub" required>
@@ -71,7 +71,7 @@
 
                 <div class="modal-actions">
                     <button type="button" id="close-modal-btn" class="cancel-btn">Cancel</button>
-                    <button type="submit" class="save-btn">Save to Drive</button>
+                    <button type="submit" id="save-link-btn" class="save-btn">Save to Drive</button>
                 </div>
             </form>
         </div>
