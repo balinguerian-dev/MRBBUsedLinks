@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tool Links</title>
+    <link rel="icon" type="image/x-icon" href="images/icons/Logo1.ico">
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Identity Services -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+    <div class="nav-container">
+        <input type="checkbox" id="menu-toggle">
+        <label for="menu-toggle" class="menu-label">☰</label>
+        <nav class="nav">
+            <nav class="nav-container1">
+                <a href="#"><div class="Logo"><img src="images/icons/MRBBLOGO.png" alt="Logo"></div></a>
+            </nav>
+        </nav>
+    </div>
+
+    <div class="content">
+        <section class="section">
+            <h1>Welcome to User</h1>
+        </section>
+
+        <div id="tools">
+            <div class="tools-container">
+                <div class="tools-header">
+                    <div>
+                        <h2>MRBB used links</h2>
+                        <p>A page for analyzing blinking patterns.</p>
+                    </div>
+                    <div class="drive-controls">
+                        <span id="sync-status" class="status-badge">Offline (Default Links)</span>
+                        <button id="auth-btn" class="action-btn">Connect Google Drive</button>
+                        <button id="open-modal-btn" class="action-btn add-btn" disabled>+ Add Link</button>
+                    </div>
+                </div>
+
+                <div class="tool-links" id="tool-links-container">
+                    <!-- Default links (rendered until Google Drive syncs) -->
+                    <a href="https://gemini.google.com/app" target="_blank" class="tool-link"><img src="images/logo/Gemini.png" alt="Image"> Gemini</a>
+                    <a href="http://grok.com" target="_blank" class="tool-link"><img src="images/logo/Grok.png" alt="Image"> Grok</a>
+                    <a href="https://chatgpt.com/" target="_blank" class="tool-link"><img src="images/logo/ChatGPT.png" alt="Image"> ChatGPT</a>
+                    <a href="https://chat.deepseek.com/" target="_blank" class="tool-link"><img src="images/logo/DeepSeek.png" alt="Image"> DeepSeek</a>
+                    <a href="https://copilot.microsoft.com/chats" target="_blank" class="tool-link"><img src="images/logo/Copilot.png" alt="Image"> Copilot</a>
+                    <a href="https://claude.ai/new" target="_blank" class="tool-link"><img src="images/logo/Claude.png" alt="Image"> Claude</a>
+                    <a href="https://www.magnific.com/app" target="_blank" class="tool-link"><img src="images/logo/Magnific.png" alt="Image"> Magnific</a>
+                    <a href="https://gamma.app/" target="_blank" class="tool-link"><img src="images/logo/Gamma.png" alt="Image"> Gamma</a>
+                    <a href="https://typecast.ai/" target="_blank" class="tool-link"><img src="images/logo/Typecast.png" alt="Image"> Typecast</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Adding a New Link -->
+    <div id="add-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3>Add New Tool Link</h3>
+            <form id="add-link-form">
+                <label for="link-name">Tool Name</label>
+                <input type="text" id="link-name" placeholder="e.g., GitHub" required>
+
+                <label for="link-url">URL</label>
+                <input type="url" id="link-url" placeholder="https://github.com" required>
+
+                <label for="link-icon">Icon Path or Image URL (Optional)</label>
+                <input type="text" id="link-icon" placeholder="images/logo/Default.png or https://...">
+
+                <div class="modal-actions">
+                    <button type="button" id="close-modal-btn" class="cancel-btn">Cancel</button>
+                    <button type="submit" class="save-btn">Save to Drive</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
