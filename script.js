@@ -24,6 +24,7 @@ const DEFAULT_LINKS = [
 let tokenClient;
 let accessToken = null;
 let driveFileId = null;
+let editingIndex = null;
 let currentLinks = [...DEFAULT_LINKS];
 
 const authBtn = document.getElementById("auth-btn");
@@ -32,8 +33,17 @@ const syncStatus = document.getElementById("sync-status");
 const linksContainer = document.getElementById("tool-links-container");
 
 const modal = document.getElementById("add-modal");
+const modalTitle = document.getElementById("modal-title");
+const saveLinkBtn = document.getElementById("save-link-btn");
 const closeModalBtn = document.getElementById("close-modal-btn");
 const addLinkForm = document.getElementById("add-link-form");
+
+const linkNameInput = document.getElementById("link-name");
+const linkUrlInput = document.getElementById("link-url");
+const linkIconInput = document.getElementById("link-icon");
+
+// Render default cards right away (Edit/Delete stay disabled until Drive connects)
+renderLinks(currentLinks);
 
 // ==========================================
 // GOOGLE IDENTITY INITIALIZATION
@@ -122,83 +132,154 @@ async function createDriveFile(linksArray) {
 }
 
 async function updateDriveFile(linksArray) {
-    if (!driveFileId) return;
+    if (!driveFileId || !accessToken) return;
     syncStatus.textContent = "Saving to Drive...";
 
-    const res = await fetch(
-        `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=media`,
-        {
-            method: "PATCH",
-            headers: {
-                Authorization: `Bearer ${accessToken}`,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(linksArray, null, 2)
-        }
-    );
+    try {
+        const res = await fetch(
+            `https://www.googleapis.com/upload/drive/v3/files/${driveFileId}?uploadType=media`,
+            {
+                method: "PATCH",
+                headers: {
+                    Authorization: `Bearer ${accessToken}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(linksArray, null, 2)
+            }
+        );
 
-    if (res.ok) {
-        syncStatus.textContent = "Saved to Google Drive";
-    } else {
+        if (res.ok) {
+            syncStatus.textContent = "Saved to Google Drive";
+        } else {
+            syncStatus.textContent = "Error Saving";
+        }
+    } catch (err) {
+        console.error("Drive update failed:", err);
         syncStatus.textContent = "Error Saving";
     }
 }
 
 // ==========================================
-// UI RENDERING & MODAL HANDLERS
+// UI RENDERING & CRUD HANDLERS
 // ==========================================
+function resolveIcon(link) {
+    if (link.icon && link.icon.trim() !== "") {
+        return link.icon.trim();
+    }
+    try {
+        const domain = new URL(link.url).hostname;
+        return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+    } catch {
+        return "images/icons/Logo1.ico";
+    }
+}
+
 function renderLinks(links) {
+    const isConnected = Boolean(accessToken && driveFileId);
     linksContainer.innerHTML = "";
-    links.forEach((link) => {
+
+    links.forEach((link, index) => {
+        const card = document.createElement("div");
+        card.className = "tool-card";
+
         const anchor = document.createElement("a");
         anchor.href = link.url;
         anchor.target = "_blank";
+        anchor.rel = "noopener noreferrer";
         anchor.className = "tool-link";
 
-        // Automatically use Google's favicon service if no custom icon path is provided
-        let iconSrc = link.icon;
-        if (!iconSrc || iconSrc.trim() === "") {
-            try {
-                const domain = new URL(link.url).hostname;
-                iconSrc = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
-            } catch {
-                iconSrc = "images/icons/Logo1.ico";
-            }
-        }
-
         const img = document.createElement("img");
-        img.src = iconSrc;
+        img.src = resolveIcon(link);
         img.alt = link.name;
 
         anchor.appendChild(img);
         anchor.appendChild(document.createTextNode(` ${link.name}`));
-        linksContainer.appendChild(anchor);
+
+        const actions = document.createElement("div");
+        actions.className = "card-actions";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "card-btn edit-btn";
+        editBtn.textContent = "Edit";
+        editBtn.disabled = !isConnected;
+        editBtn.addEventListener("click", () => openEditModal(index));
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "card-btn delete-btn";
+        deleteBtn.textContent = "Delete";
+        deleteBtn.disabled = !isConnected;
+        deleteBtn.addEventListener("click", () => handleDeleteLink(index));
+
+        actions.appendChild(editBtn);
+        actions.appendChild(deleteBtn);
+
+        card.appendChild(anchor);
+        card.appendChild(actions);
+        linksContainer.appendChild(card);
     });
 }
 
-openModalBtn.addEventListener("click", () => {
+function openAddModal() {
+    editingIndex = null;
+    if (modalTitle) modalTitle.textContent = "Add New Tool Link";
+    if (saveLinkBtn) saveLinkBtn.textContent = "Save to Drive";
+    addLinkForm.reset();
     modal.classList.remove("hidden");
-});
+}
 
-closeModalBtn.addEventListener("click", () => {
+function openEditModal(index) {
+    const link = currentLinks[index];
+    if (!link) return;
+
+    editingIndex = index;
+    if (modalTitle) modalTitle.textContent = "Edit Tool Link";
+    if (saveLinkBtn) saveLinkBtn.textContent = "Update in Drive";
+    linkNameInput.value = link.name;
+    linkUrlInput.value = link.url;
+    linkIconInput.value = link.icon || "";
+    modal.classList.remove("hidden");
+}
+
+function closeModal() {
     modal.classList.add("hidden");
     addLinkForm.reset();
-});
+    editingIndex = null;
+}
+
+async function handleDeleteLink(index) {
+    const link = currentLinks[index];
+    if (!link) return;
+
+    const confirmed = window.confirm(`Delete "${link.name}" from Google Drive?`);
+    if (!confirmed) return;
+
+    currentLinks.splice(index, 1);
+    renderLinks(currentLinks);
+    await updateDriveFile(currentLinks);
+}
+
+openModalBtn.addEventListener("click", openAddModal);
+closeModalBtn.addEventListener("click", closeModal);
 
 addLinkForm.addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    const name = document.getElementById("link-name").value.trim();
-    const url = document.getElementById("link-url").value.trim();
-    const icon = document.getElementById("link-icon").value.trim();
+    const name = linkNameInput.value.trim();
+    const url = linkUrlInput.value.trim();
+    const icon = linkIconInput.value.trim();
 
     if (!name || !url) return;
 
-    currentLinks.push({ name, url, icon });
+    const entry = { name, url, icon };
+    if (editingIndex !== null) {
+        currentLinks[editingIndex] = entry;
+    } else {
+        currentLinks.push(entry);
+    }
+
     renderLinks(currentLinks);
-
-    modal.classList.add("hidden");
-    addLinkForm.reset();
-
+    closeModal();
     await updateDriveFile(currentLinks);
 });
